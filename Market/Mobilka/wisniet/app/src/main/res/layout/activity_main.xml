@@ -49,9 +49,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="32dp"
-                android:text="Kupuj i sprzedawaj to, co kochasz"
                 android:textColor="#A58D8F"
                 android:textSize="14sp" />
+
 
             <EditText
                 android:id="@+id/inputLogin"
