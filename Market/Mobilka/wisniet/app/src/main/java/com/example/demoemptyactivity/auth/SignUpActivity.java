@@ -1,4 +1,4 @@
-package com.example.demoemptyactivity;
+package com.example.demoemptyactivity.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -13,6 +13,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.example.demoemptyactivity.R;
+import com.example.demoemptyactivity.shop.ShoppingActivity;
 
 public class SignUpActivity extends AppCompatActivity {
     @Override

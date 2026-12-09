@@ -120,12 +120,12 @@
         android:padding="12dp">
 
         <Button
-            android:id="@+id/btnMessage"
+            android:id="@+id/btnCart"
             style="@style/WisButtonOutline"
             android:layout_width="0dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:text="Napisz" />
+            android:text="Do koszyka" />
 
         <Button
             android:id="@+id/btnBuy"

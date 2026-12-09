@@ -1,4 +1,4 @@
-package com.example.demoemptyactivity;
+package com.example.demoemptyactivity.shop;
 
 import android.content.Context;
 
