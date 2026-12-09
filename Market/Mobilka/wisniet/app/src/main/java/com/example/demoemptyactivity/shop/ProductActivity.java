@@ -41,7 +41,7 @@ public class ProductActivity extends AppCompatActivity {
 
         ((TextView) findViewById(R.id.textPrice)).setText(p.priceText());
         ((TextView) findViewById(R.id.textTitle)).setText(p.title);
-        ((TextView) findViewById(R.id.textMeta)).setText(p.metaText() + " · " + p.category);
+        ((TextView) findViewById(R.id.textMeta)).setText(p.detailText());
         ((TextView) findViewById(R.id.textDescription)).setText(p.description);
         ((TextView) findViewById(R.id.textSeller)).setText("Sprzedający: " + p.seller);
 

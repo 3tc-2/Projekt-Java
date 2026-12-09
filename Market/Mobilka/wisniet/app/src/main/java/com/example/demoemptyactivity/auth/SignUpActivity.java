@@ -15,6 +15,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.demoemptyactivity.R;
+import com.example.demoemptyactivity.net.AuthApi;
 import com.example.demoemptyactivity.shop.ShoppingActivity;
 
 public class SignUpActivity extends AppCompatActivity {
@@ -59,21 +60,39 @@ public class SignUpActivity extends AppCompatActivity {
                 emailText.setError("Niepoprawny adres e-mail");
                 return;
             }
-            if (password.length() < 6) {
-                passwordText.setError("Hasło musi mieć min. 6 znaków");
+            if (login.length() < 3 || login.length() > 50
+                    || !login.matches("[a-zA-Z0-9._-]+")) {
+                loginText.setError("Login: 3–50 znaków (litery, cyfry, . _ -)");
                 return;
             }
-            if (!UserStore.register(this, login, password, imie, nazwisko, email)) {
-                loginText.setError("Ten login jest już zajęty");
+            if (password.length() < 8) {
+                passwordText.setError("Hasło musi mieć min. 8 znaków");
                 return;
             }
 
-            UserStore.setCurrentUser(this, login);
-            Toast.makeText(this, "Konto utworzone!", Toast.LENGTH_SHORT).show();
-
-            Intent intent = new Intent(SignUpActivity.this, ShoppingActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+            signUpButton.setEnabled(false);
+            AuthApi.register(imie, nazwisko, login, password, email, (ok, message) -> {
+                if (!ok) {
+                    runOnUiThread(() -> {
+                        signUpButton.setEnabled(true);
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                    });
+                    return;
+                }
+                // Rejestracja nie loguje automatycznie - logujemy osobnym wywołaniem.
+                AuthApi.login(this, login, password, (loggedIn, msg) -> runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    if (loggedIn) {
+                        Toast.makeText(this, "Konto utworzone!", Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(SignUpActivity.this, ShoppingActivity.class);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(intent);
+                    } else {
+                        Toast.makeText(this, "Konto utworzone. Zaloguj się.", Toast.LENGTH_LONG).show();
+                        finish();
+                    }
+                }));
+            });
         });
 
         backButton.setOnClickListener(view -> finish());

@@ -4,6 +4,9 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
@@ -32,6 +35,9 @@ import java.util.Set;
 import com.example.demoemptyactivity.R;
 import com.example.demoemptyactivity.auth.UserStore;
 import com.example.demoemptyactivity.nav.BottomNav;
+import com.example.demoemptyactivity.net.ApiClient;
+
+import org.json.JSONException;
 
 public class ShoppingActivity extends AppCompatActivity {
 
@@ -49,6 +55,13 @@ public class ShoppingActivity extends AppCompatActivity {
     private String category = "Wszystko";
     private String query = "";
     private boolean showFavorites = false;
+
+    // Dane z backendu
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable reload = this::load;
+    private List<Product> loaded = new ArrayList<>();
+    private boolean loadError = false;
+    private int requestId = 0;
 
     // Prośba o zgodę na powiadomienia (Android 13+)
     private final ActivityResultLauncher<String> notificationPermission =
@@ -104,7 +117,9 @@ public class ShoppingActivity extends AppCompatActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 query = s.toString().trim().toLowerCase();
-                refresh();
+                // krótkie opóźnienie, żeby nie wysyłać żądania po każdej literze
+                handler.removeCallbacks(reload);
+                handler.postDelayed(reload, 300);
             }
 
             @Override
@@ -117,18 +132,18 @@ public class ShoppingActivity extends AppCompatActivity {
                     @Override
                     public void onHome() {
                         showFavorites = false;
-                        refresh();
+                        load();
                     }
 
                     @Override
                     public void onFav() {
                         showFavorites = true;
-                        refresh();
+                        load();
                     }
                 });
 
         buildChips();
-        refresh();
+        load();
     }
 
     @Override
@@ -136,15 +151,21 @@ public class ShoppingActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         showFavorites = intent.getBooleanExtra(EXTRA_FAVORITES, false);
-        refresh();
+        load();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         if (adapter != null) {
-            refresh();
+            refresh(); // odśwież serduszka i liczniki; dane z serwera są już pobrane
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(reload);
+        super.onDestroy();
     }
 
     private void buildChips() {
@@ -169,29 +190,69 @@ public class ShoppingActivity extends AppCompatActivity {
             chip.setOnClickListener(v -> {
                 category = cat;
                 buildChips();
-                refresh();
+                load();
             });
             chipContainer.addView(chip);
         }
     }
 
+    /** Pobiera ogłoszenia z backendu: GET /api/offers (q, category, size...). */
+    private void load() {
+        final int myRequest = ++requestId;
+
+        StringBuilder path = new StringBuilder("/api/offers?size=100&sortBy=id&direction=desc");
+        if (!showFavorites) {
+            // zwykły widok: filtrowanie po stronie serwera
+            if (!query.isEmpty()) path.append("&q=").append(Uri.encode(query));
+            if (!category.equals("Wszystko")) path.append("&category=").append(Uri.encode(category));
+        }
+
+        ApiClient.get(path.toString(), (code, body, err) -> runOnUiThread(() -> {
+            if (isFinishing() || myRequest != requestId) return; // spóźniona odpowiedź
+
+            if (code == 401) {
+                ApiClient.forceLogin(this);
+                return;
+            }
+            if (err != null || code != 200) {
+                loadError = true;
+                loaded = new ArrayList<>();
+                refresh();
+                return;
+            }
+            try {
+                loaded = Product.parseList(body);
+                loadError = false;
+            } catch (JSONException e) {
+                loaded = new ArrayList<>();
+                loadError = true;
+            }
+            refresh();
+        }));
+    }
+
+    /** Rysuje listę z ostatnio pobranych danych (+ ulubione liczone lokalnie). */
     private void refresh() {
         Set<String> favs = UserStore.getFavorites(this);
         List<Product> result = new ArrayList<>();
 
-        for (Product p : Product.all()) {
-            if (showFavorites && !favs.contains(String.valueOf(p.id))) continue;
-            if (!category.equals("Wszystko") && !p.category.equals(category)) continue;
-            if (!query.isEmpty()
-                    && !p.title.toLowerCase().contains(query)
-                    && !p.brand.toLowerCase().contains(query)) continue;
+        for (Product p : loaded) {
+            if (showFavorites) {
+                // ulubione trzymamy lokalnie, więc filtrujemy je tutaj
+                if (!favs.contains(String.valueOf(p.id))) continue;
+                if (!category.equals("Wszystko") && !p.category.equals(category)) continue;
+                if (!query.isEmpty() && !p.title.toLowerCase().contains(query)) continue;
+            }
             result.add(p);
         }
 
         adapter.setItems(result);
         sectionTitle.setText(showFavorites ? "Ulubione" : "Dla Ciebie");
 
-        if (result.isEmpty()) {
+        if (loadError) {
+            emptyText.setText("Nie można pobrać ogłoszeń.\nSprawdź połączenie z serwerem.");
+            emptyText.setVisibility(View.VISIBLE);
+        } else if (result.isEmpty()) {
             emptyText.setText(showFavorites && query.isEmpty() && category.equals("Wszystko")
                     ? "Nie masz jeszcze ulubionych.\nKliknij serduszko przy produkcie."
                     : "Brak wyników");
