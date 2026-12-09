@@ -1,50 +1,75 @@
 
-
-import {useEffect} from 'react';
-
-import {useAuth} from './contexts/AuthContext.jsx';
-import './css/cssHomePage.css';
-
- function HomePage() {
-    
-    const {user} = useAuth();
+import "./homepage.css";
+import Listing from "./Listing.jsx";
+import { Link } from "react-router-dom";
 
 
-    useEffect(() => {
-      console.log("uzytkownik zalogowany:", user);
-    }, [user]);
+const listings = [
+  {
+    id: 1,
+    image: "./src/assets/kosiarka.png",
+    title: "Listing 1",
+    description: "This is the description for Listing 1",
+    price: "$100",
+    category: "Category 1",
+  },
+  {
+    id: 2,
+    image: "./src/assets/kosiarka 2.png",
+    title: "Listing 2",
+    description: "This is the description for Listing 2",
+    price: "$200",
+    category: "Category 2",
+  },
+    {
+    id: 3,
+    image: "./src/assets/kosiarka 3.png",
+    title: "Listing 3",
+    description: "This is the description for Listing 3",
+    price: "$300",
+    category: "Category 3",
+  },
 
-    return (
-        <div className="home-page">
-            <header className="header">
-                <div className="header-logo">
-                    OMP 
-                </div>
-                <nav className="header-buttons" aria-label="Nawigacja główna">
-                    <a href="/" className="header-button">Strona główna</a>
-                    <a href="/test" className="header-button">Generuj Test</a>
+];
 
-                </nav>
-                <div className="user-info">
-                    {user ? (
-                        <span className="user-name">Witaj, {user.user_metadata.full_name}!</span>
-                    ):(
-                        <a href="/login" className="header-button">Zaloguj się</a>
-                    )
-                    }
-                </div>
-            </header>
-            <main className="home-body" aria-label="Treść strony głównej">
-                <section className="home-main-block" aria-label="Główny blok treści" />
-                <aside className="home-side-block" aria-label="Boczny blok treści" />
-                <section className="home-lower-blocks" aria-label="Dodatkowe bloki treści">
-                    <div className="home-lower-block" />
-                    <div className="home-lower-block" />
-                    <div className="home-lower-block" />
-                </section>
-            </main>
+function HomePage() {
+
+  
+  return (
+    <div className="page-shell">
+      <header className="header">
+        <img  className="brand-image" />
+
+        <div className="brand-name">WIŚNIET</div>
+
+        <div className="search-bar">
+          <select aria-label="Wybierz kategorię">
+            <option value="option1">Option 1</option>
+            <option value="option2">Option 2</option>
+            <option value="option3">Option 3</option>
+          </select>
+          <input type="text" placeholder="Search..." />
+          <button onClick={() => {}} type="button">Search</button>
         </div>
-    );
+
+        <Link to="/login" className="login-button">
+          Zaloguj się | Zarejestruj się
+        </Link>
+      </header>
+      <div className="content">
+        {listings.map((listing) => (
+          <Listing key={listing.id} listing={listing} />
+        ))}
+      </div>
+    </div>
+  );
 }
+
+// id
+// cena
+// tytuł 
+//opis  
+//kategoria
+// id klienta
 
 export default HomePage;

@@ -1,21 +1,18 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AuthProvider } from './contexts/AuthContext.jsx';
-import  HomePage  from './HomePage.jsx';
-import Auth from './Auth.jsx';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter,Routes,Route } from 'react-router-dom'
+import App from './App'
+import Login from './Login.jsx'
+import Signup from './Signup.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      <Router>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          {/* <Route path="/quiz" element={<QuizPage />} /> */}
-          <Route path="/login" element={<Auth />} />
-          <Route path="*" element={<h2>404 - Nie ma takiej strony</h2>} />
-        </Routes>
-      </Router>
-    </AuthProvider>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<App />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+      </Routes>
+    </BrowserRouter>
   </StrictMode>,
 )
