@@ -17,6 +17,8 @@ import com.example.demoemptyactivity.auth.UserStore;
 import com.example.demoemptyactivity.cart.CartActivity;
 import com.example.demoemptyactivity.cart.CartStore;
 import com.example.demoemptyactivity.nav.BottomNav;
+import com.example.demoemptyactivity.net.ApiClient;
+import com.example.demoemptyactivity.net.AuthApi;
 import com.example.demoemptyactivity.notifications.NotificationStore;
 import com.example.demoemptyactivity.notifications.NotificationsActivity;
 
@@ -61,6 +63,21 @@ public class ProfileActivity extends AppCompatActivity {
             goToLogin();
             return;
         }
+        showProfile(login);
+
+        // Odśwież dane z backendu (GET /api/auth/me); 401 = sesja wygasła
+        AuthApi.loadProfile(this, (ok, message) -> runOnUiThread(() -> {
+            if (isFinishing()) return;
+            if (ok) {
+                String current = UserStore.getCurrentUser(this);
+                if (current != null) showProfile(current);
+            } else if ("Sesja wygasła".equals(message)) {
+                ApiClient.forceLogin(this);
+            }
+        }));
+    }
+
+    private void showProfile(String login) {
         String name = UserStore.getName(this, login);
 
         textAvatar.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase());
@@ -80,8 +97,7 @@ public class ProfileActivity extends AppCompatActivity {
                 .setTitle("Wyloguj")
                 .setMessage("Na pewno chcesz się wylogować?")
                 .setPositiveButton("Wyloguj", (dialog, which) -> {
-                    UserStore.logout(this);
-                    goToLogin();
+                    AuthApi.logout(this, () -> runOnUiThread(this::goToLogin));
                 })
                 .setNegativeButton("Anuluj", null)
                 .show();

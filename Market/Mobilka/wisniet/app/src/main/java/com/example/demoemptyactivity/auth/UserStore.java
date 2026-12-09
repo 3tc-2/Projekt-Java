@@ -3,11 +3,14 @@ package com.example.demoemptyactivity.auth;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Lokalny stan użytkownika. Logowanie i hasła obsługuje backend (sesja JSESSIONID),
+ * tutaj trzymamy tylko: login zalogowanej osoby, jej dane profilu (cache do wyświetlania)
+ * oraz ulubione (backend nie ma jeszcze takiego endpointu).
+ */
 public class UserStore {
     private static final String PREFS = "wisniet_prefs";
     private static final String KEY_CURRENT = "current_user";
@@ -16,46 +19,19 @@ public class UserStore {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    private static String hash(String text) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] bytes = md.digest(text.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (byte b : bytes) {
-                sb.append(String.format("%02x", b));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return text;
-        }
-    }
-
     private static String key(String login) {
         return "user_" + login.toLowerCase();
     }
 
-    // Zwraca false, jeśli login jest już zajęty
-    public static boolean register(Context c, String login, String password,
-                                   String imie, String nazwisko, String email) {
+    /** Zapisuje dane z GET /api/auth/me i ustawia bieżącego użytkownika. */
+    public static void setProfile(Context c, String login, String imie, String nazwisko, String email) {
+        String name = (imie + " " + nazwisko).trim();
         String k = key(login);
-        if (prefs(c).contains(k + "_pass")) {
-            return false;
-        }
         prefs(c).edit()
-                .putString(k + "_pass", hash(password))
-                .putString(k + "_name", imie + " " + nazwisko)
+                .putString(KEY_CURRENT, login.toLowerCase())
+                .putString(k + "_name", name)
                 .putString(k + "_email", email)
                 .apply();
-        return true;
-    }
-
-    public static boolean checkLogin(Context c, String login, String password) {
-        String saved = prefs(c).getString(key(login) + "_pass", null);
-        return saved != null && saved.equals(hash(password));
-    }
-
-    public static void setCurrentUser(Context c, String login) {
-        prefs(c).edit().putString(KEY_CURRENT, login.toLowerCase()).apply();
     }
 
     public static String getCurrentUser(Context c) {

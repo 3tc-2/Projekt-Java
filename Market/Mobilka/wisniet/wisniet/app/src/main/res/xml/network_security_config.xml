@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backend działa na zwykłym HTTP (bez TLS), a Android od wersji 9 domyślnie blokuje taki ruch.
+  To ustawienie jest TYLKO na czas developmentu. Przed publikacją: HTTPS i usunięcie tego pliku.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

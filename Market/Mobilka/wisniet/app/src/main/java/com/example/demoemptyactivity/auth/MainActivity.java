@@ -14,6 +14,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.demoemptyactivity.R;
+import com.example.demoemptyactivity.net.AuthApi;
 import com.example.demoemptyactivity.shop.ShoppingActivity;
 
 public class MainActivity extends AppCompatActivity {
@@ -21,15 +22,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
-
-        // Konto testowe (jeśli już istnieje, nic się nie dzieje)
-        UserStore.register(this, "demo", "demo123", "Demo", "Użytkownik", "demo@wisniet.pl");
-
-        // Zapamiętana sesja: od razu przechodzimy do sklepu
-        if (UserStore.getCurrentUser(this) != null) {
-            openShop();
-            return;
-        }
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
@@ -57,14 +49,25 @@ public class MainActivity extends AppCompatActivity {
                 passwordText.setError("Wpisz hasło");
                 return;
             }
-            if (!UserStore.checkLogin(this, login, password)) {
-                Toast.makeText(this, "Nieprawidłowy login lub hasło", Toast.LENGTH_SHORT).show();
-                return;
-            }
 
-            UserStore.setCurrentUser(this, login);
-            openShop();
+            loginButton.setEnabled(false);
+            AuthApi.login(this, login, password, (ok, message) -> runOnUiThread(() -> {
+                if (isFinishing()) return;
+                loginButton.setEnabled(true);
+                if (ok) {
+                    openShop();
+                } else {
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                }
+            }));
         });
+
+        // Zapamiętana sesja: pytamy backend (GET /api/auth/me). 200 = nadal jesteśmy zalogowani.
+        if (UserStore.getCurrentUser(this) != null) {
+            AuthApi.loadProfile(this, (ok, message) -> runOnUiThread(() -> {
+                if (ok && !isFinishing()) openShop();
+            }));
+        }
 
         signUpButton.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, SignUpActivity.class)));
