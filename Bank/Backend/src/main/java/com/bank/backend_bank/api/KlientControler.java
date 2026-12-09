@@ -33,7 +33,7 @@ public class KlientControler {
         this.klientUslugi = k;
         this.kontoUslugi = kontoUslugi;
     }
-
+    /*
     @GetMapping(value = "/test", produces = "text/html")
     public String test() {
         return """
@@ -170,7 +170,7 @@ public class KlientControler {
             </html>
             """;
     }
-
+*/
     @PostMapping("/register")
     public ResponseEntity<?> rejestracja(@RequestBody RegisterDTO dane) {
 
