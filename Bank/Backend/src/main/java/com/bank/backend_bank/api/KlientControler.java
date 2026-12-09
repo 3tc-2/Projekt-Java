@@ -3,15 +3,24 @@ package com.bank.backend_bank.api;
 //https://spring.io/guides/tutorials/rest
 
 import com.bank.backend_bank.dto.DodajKontoDTO;
+import com.bank.backend_bank.dto.LoginDTO;
 import com.bank.backend_bank.models.Konto;
 import com.bank.backend_bank.models.TypKonta;
 import com.bank.backend_bank.uslugi.KontoUslugi;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import com.bank.backend_bank.dto.RegisterDTO;
 import com.bank.backend_bank.magazynKlientow.bazaDanychKlientow;
 import com.bank.backend_bank.models.Klient;
 import com.bank.backend_bank.uslugi.KlientUslugi;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,15 +32,22 @@ public class KlientControler {
     private final bazaDanychKlientow bazaDanychKlientow;
     private final KlientUslugi klientUslugi;
     private final KontoUslugi kontoUslugi;
+    private final AuthenticationManager authenticationManager;
+    private final SecurityContextRepository securityContextRepository;
+
 
     public KlientControler(
             bazaDanychKlientow b,
             KlientUslugi k,
-            KontoUslugi kontoUslugi
+            KontoUslugi kontoUslugi,
+            AuthenticationManager authenticationManager,
+            SecurityContextRepository securityContextRepository
     ) {
         this.bazaDanychKlientow = b;
         this.klientUslugi = k;
         this.kontoUslugi = kontoUslugi;
+        this.authenticationManager = authenticationManager;
+        this.securityContextRepository = securityContextRepository;
     }
     /*
     @GetMapping(value = "/test", produces = "text/html")
@@ -189,13 +205,38 @@ public class KlientControler {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(Authentication authentication) {
+    public ResponseEntity<?> login(
+            @RequestBody(required = false) LoginDTO dto,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
 
-        if (authentication == null || !authentication.isAuthenticated()) {
-            return ResponseEntity
-                    .status(401)
-                    .body("Nie jesteś zalogowany");
+        if (dto == null) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("error", "Brak danych logowania. Wyślij JSON z polem login i password."));
         }
+
+        Authentication authentication;
+        String login = firstNonBlank(dto.getLogin(), dto.getNumerKlienta(), dto.getPesel());
+
+        if (login == null || dto.getPassword() == null || dto.getPassword().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("error", "Podaj login (PESEL lub numer klienta) oraz hasło"));
+        }
+
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(login, dto.getPassword())
+            );
+        } catch (AuthenticationException e) {
+            return ResponseEntity.status(401)
+                    .body(java.util.Map.of("error", "Nieprawidłowy login lub hasło"));
+        }
+
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context, request, response);
 
         Klient klient = bazaDanychKlientow
                 .findByNumerKlienta(authentication.getName())
@@ -209,6 +250,18 @@ public class KlientControler {
                         "nazwisko", klient.getNazwisko()
                 )
         );
+    }
+
+    private String firstNonBlank(String... values) {
+        if (values == null) {
+            return null;
+        }
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        }
+        return null;
     }
 
     @GetMapping("/moj-profil")

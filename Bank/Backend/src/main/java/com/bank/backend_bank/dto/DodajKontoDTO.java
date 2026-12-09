@@ -9,4 +9,5 @@ import lombok.Setter;
 public class DodajKontoDTO {
 
     private TypKonta typKonta;
+
 }
