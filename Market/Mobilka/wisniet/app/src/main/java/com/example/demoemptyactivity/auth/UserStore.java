@@ -1,4 +1,4 @@
-package com.example.demoemptyactivity;
+package com.example.demoemptyactivity.auth;
 
 import android.content.Context;
 import android.content.SharedPreferences;
