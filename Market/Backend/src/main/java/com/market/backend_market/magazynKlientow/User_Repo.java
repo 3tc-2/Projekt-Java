@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import com.market.backend_market.magazynKlientow.User_Repo;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
@@ -143,6 +144,17 @@ public class User_Repo {
 
         return updatedRows == 1;
     }
+
+    public boolean incrementSessionVersionById(Long userId) {
+        String sql = """
+        UPDATE Uzytkownicy
+        SET session_version = session_version + 1
+        WHERE id_uzytkownika = ?
+        """;
+
+        return jdbcTemplate.update(sql, userId) == 1;
+    }
+
 
 
 }

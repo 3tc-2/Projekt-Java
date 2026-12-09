@@ -3,9 +3,11 @@ package com.market.backend_market.uslugi;
 
 import com.market.backend_market.magazynKlientow.PasswordReset_Repo;
 
+import com.market.backend_market.magazynKlientow.User_Repo;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.market.backend_market.magazynKlientow.User_Repo;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -21,18 +23,23 @@ public class PasswordResetService {
     private final PasswordReset_Repo repository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final User_Repo userRepo;
+
 
     private final SecureRandom secureRandom = new SecureRandom();
 
     public PasswordResetService(
             PasswordReset_Repo repository,
             PasswordEncoder passwordEncoder,
-            EmailService emailService
+            EmailService emailService,
+            User_Repo userRepo
     ) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.userRepo = userRepo;
     }
+
 
     // Wyslanie linku resetowania
     public void forgotPassword(String email) {
@@ -103,10 +110,20 @@ public class PasswordResetService {
         String passwordHash =
                 passwordEncoder.encode(newPassword);
 
-        repository.updatePassword(userId, passwordHash);
 
-        // Uniewazniamy wszystkie tokeny tego uzytkownika
+            repository.updatePassword(userId, passwordHash);
+
+                // Zwiększamy wersję sesji.
+            // Wszystkie wcześniejsze sesje staną się nieważne.
+            if (!userRepo.incrementSessionVersionById(userId)) {
+            throw new IllegalStateException(
+                    "Nie udało się unieważnić sesji użytkownika"
+            );
+        }
+
+        // Unieważniamy wszystkie tokeny resetowania hasła
         repository.invalidateUserTokens(userId);
+
     }
 
     private String hashToken(String token) {
