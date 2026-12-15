@@ -6,9 +6,13 @@ import com.bank.backend_bank.dto.DodajKontoDTO;
 import com.bank.backend_bank.dto.LoginDTO;
 import com.bank.backend_bank.models.Konto;
 import com.bank.backend_bank.models.TypKonta;
+import com.bank.backend_bank.magazynKlientow.bazaDanychKont;
 import com.bank.backend_bank.uslugi.KontoUslugi;
+import com.bank.backend_bank.uslugi.Przelew;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import java.math.BigDecimal;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -30,22 +34,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class KlientControler {
 
     private final bazaDanychKlientow bazaDanychKlientow;
+    private final bazaDanychKont bazaDanychKont;
     private final KlientUslugi klientUslugi;
     private final KontoUslugi kontoUslugi;
+    private final Przelew przelew;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
 
 
     public KlientControler(
             bazaDanychKlientow b,
+            bazaDanychKont bazaDanychKont,
             KlientUslugi k,
             KontoUslugi kontoUslugi,
+            Przelew przelew,
             AuthenticationManager authenticationManager,
             SecurityContextRepository securityContextRepository
     ) {
         this.bazaDanychKlientow = b;
+        this.bazaDanychKont = bazaDanychKont;
         this.klientUslugi = k;
         this.kontoUslugi = kontoUslugi;
+        this.przelew = przelew;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
     }
@@ -325,5 +335,74 @@ public class KlientControler {
         }
     }
 
+    @PostMapping("/przelew")
+    public ResponseEntity<?> przelew(
+            @RequestBody java.util.Map<String, String> dane,
+            Authentication authentication
+    ) {
+
+        try {
+            Klient zalogowanyKlient = bazaDanychKlientow
+                    .findByNumerKlienta(authentication.getName())
+                    .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono nadawcy"));
+
+            String numerKontaNadawcy = firstNonBlank(
+                    dane.get("numerKontaNadawcy"),
+                    dane.get("numerKonta"),
+                    dane.get("kontoZrodlowe")
+            );
+            String numerKontaOdbiorcy = firstNonBlank(
+                    dane.get("numerKontaOdbiorcy"),
+                    dane.get("numerOdbiorcy"),
+                    dane.get("odbiorca")
+            );
+            String kwotaTekst = dane.get("kwota");
+
+            if (numerKontaNadawcy == null || numerKontaOdbiorcy == null
+                    || kwotaTekst == null || kwotaTekst.isBlank()) {
+                return ResponseEntity.badRequest()
+                        .body(java.util.Map.of("error",
+                                "Podaj numerKontaNadawcy, numerKontaOdbiorcy i kwotę"));
+            }
+
+            Konto kontoNadawcy = bazaDanychKont.findByNumerKonta(numerKontaNadawcy)
+                    .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono konta nadawcy"));
+
+            if (kontoNadawcy.getKlient() == null
+                    || !kontoNadawcy.getKlient().getIdKlienta().equals(zalogowanyKlient.getIdKlienta())) {
+                return ResponseEntity.status(403)
+                        .body(java.util.Map.of("error", "Konto nadawcy nie należy do zalogowanego użytkownika"));
+            }
+
+            Konto kontoOdbiorcy = bazaDanychKont.findByNumerKonta(numerKontaOdbiorcy)
+                    .orElseThrow(() -> new IllegalArgumentException("Nie znaleziono konta odbiorcy"));
+
+            BigDecimal kwota = new BigDecimal(kwotaTekst);
+
+            if (kwota.compareTo(BigDecimal.ZERO) <= 0) {
+                return ResponseEntity.badRequest()
+                        .body(java.util.Map.of("error", "Kwota musi być większa od zera"));
+            }
+
+            przelew.wykonajPrzelewNaKontach(
+                    kontoNadawcy.getIdKonta(),
+                    kontoOdbiorcy.getIdKonta(),
+                    kwota
+            );
+
+            return ResponseEntity.ok(
+                    java.util.Map.of(
+                            "message", "Przelew wykonany",
+                            "zKonta", numerKontaNadawcy,
+                            "naKonto", numerKontaOdbiorcy,
+                            "kwota", kwota
+                    )
+            );
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
 
 }

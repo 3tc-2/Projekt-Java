@@ -22,6 +22,7 @@
 - `GET /moj-profil`
 - `GET /moje-konta`
 - `POST /dodajKonto`
+- `POST /przelew`
 
 Jeśli niezalogowany użytkownik wywoła endpoint chroniony, `SecurityConfig` zwraca:
 - **HTTP 401**
@@ -239,7 +240,6 @@ Tworzy nowe konto bankowe dla zalogowanego klienta.
 > Uwaga: kontroler oczekuje mapy JSON z kluczem `typKonta` i robi `TypKonta.valueOf(...)`. Wartość musi dokładnie odpowiadać nazwie enum.
 
 ### Dozwolone wartości `typKonta` (enum `TypKonta`)
-- `OSZCZEDNOSCIOWE`
 - `EURO`
 - `DOLAR`
 - `ZLOTY`
@@ -302,26 +302,100 @@ Najważniejsze pola używane przez API:
 - `klient` (właściciel)
 
 ### `TypKonta` (enum)
-- `OSZCZEDNOSCIOWE`
 - `EURO`
 - `DOLAR`
 - `ZLOTY`
 
+Przelew jest dozwolony tylko pomiędzy kontami tego samego typu (np. `ZLOTY` → `ZLOTY`, nie `ZLOTY` → `DOLAR`).
+
 ---
 
-## 8. Funkcje/usługi istniejące w kodzie, ale bez publicznego endpointu
+## 8. Przelew
 
-### Przelewy (`uslugi/Przelew.java`)
-W kodzie istnieje usługa `Przelew.wykonajPrzelew(Long idNadawcy, Long idOdbiorcy, BigDecimal kwota)` oznaczona `@Transactional`, ale **nie ma dla niej kontrolera/endpointu REST**.
+### `POST /przelew`
+Wykonuje przelew z **wybranego konta** zalogowanego klienta na wskazane konto odbiorcy. Endpoint znajduje się w `api/KlientControler.java` i korzysta z usługi `uslugi/Przelew.java`.
 
-Co sprawdza ta metoda (logika wewnętrzna):
-- czy ID nadawcy i odbiorcy są różne,
-- czy nadawca i odbiorca istnieją (wyszukiwanie po `idKlienta` konta),
-- czy nadawca ma wystarczające saldo,
+Numer konta źródłowego można skopiować z odpowiedzi `GET /moje-konta`.
+
+### Wymagania
+- zalogowana sesja użytkownika (`JSESSIONID`),
+- `Content-Type: application/json`.
+
+### Jak wysłać (JSON body)
+```json
+{
+  "numerKontaNadawcy": "26123456780000000000000001",
+  "numerKontaOdbiorcy": "12123456780000000000000099",
+  "kwota": 100.00
+}
+```
+
+Pola:
+- `numerKontaNadawcy` — numer konta, z którego pobieramy środki,
+- `numerKontaOdbiorcy` — numer konta odbiorcy,
+- `kwota` — kwota przelewu (liczba, `BigDecimal`), musi być większa od `0`.
+
+Akceptowane są też skrócone nazwy pól:
+- zamiast `numerKontaNadawcy`: `numerKonta` lub `kontoZrodlowe`,
+- zamiast `numerKontaOdbiorcy`: `numerOdbiorcy` lub `odbiorca`.
+
+Konto źródłowe **musi należeć do zalogowanego użytkownika**. Kontroler sprawdza `konto.getKlient().getIdKlienta()` względem klienta z sesji — w przeciwnym razie zwraca `403 Forbidden`.
+
+Konta nadawcy i odbiorcy **muszą mieć ten sam `typKonta`**. Przelew `ZLOTY → DOLAR`, `DOLAR → EURO` itd. jest odrzucany — nie ma przeliczenia walut.
+
+### Co zwraca
+
+#### Sukces (`200 OK`)
+```json
+{
+  "message": "Przelew wykonany",
+  "zKonta": "26123456780000000000000001",
+  "naKonto": "12123456780000000000000099",
+  "kwota": 100.00
+}
+```
+
+#### Błąd (`400 Bad Request`)
+```json
+{
+  "error": "Podaj numerKontaNadawcy, numerKontaOdbiorcy i kwotę"
+}
+```
+
+#### Błąd (`403 Forbidden`)
+```json
+{
+  "error": "Konto nadawcy nie należy do zalogowanego użytkownika"
+}
+```
+
+Inne możliwe komunikaty błędów:
+- `Nie znaleziono nadawcy`
+- `Nie znaleziono konta nadawcy`
+- `Nie znaleziono konta odbiorcy`
+- `Kwota musi być większa od zera`
+- błędy zwrócone przez usługę `Przelew`, np. `Konta nie moga byc takie same`, `ID kont nie moga byc puste`, `Nie mozna wykonac przelewu miedzy roznymi typami kont`, `Retard` (niewystarczające saldo).
+
+### Jak działa logika po stronie backendu
+Kontroler:
+1. pobiera zalogowanego klienta po `numerKlienta`,
+2. znajduje konto źródłowe po `numerKontaNadawcy`,
+3. sprawdza, czy właścicielem tego konta jest zalogowany użytkownik,
+4. znajduje konto odbiorcy po `numerKontaOdbiorcy`,
+5. waliduje kwotę (`> 0`),
+6. wywołuje `przelew.wykonajPrzelewNaKontach(idKontaNadawcy, idKontaOdbiorcy, kwota)`.
+
+Usługa `Przelew` (metoda `@Transactional`):
+- sprawdza, czy ID kont są różne i nie są puste,
+- pobiera oba konta z lockiem `PESSIMISTIC_WRITE` w stałej kolejności (od mniejszego ID, żeby uniknąć deadlocka),
+- sprawdza, czy `typKonta` nadawcy i odbiorcy jest identyczny,
+- sprawdza saldo nadawcy,
 - odejmuje środki nadawcy i dodaje odbiorcy,
-- tworzy obiekt `Tranzakcja` i dopina go do list transakcji wychodzących/przychodzących.
+- tworzy `Tranzakcja` i dopina ją do list transakcji wychodzących/przychodzących.
 
-> To nie jest aktualnie wystawione przez API HTTP.
+Jeśli podczas transakcji rzucony zostanie wyjątek, zmiany sald są wycofywane (rollback).
+
+> Stara metoda `wykonajPrzelew(Long idNadawcy, Long idOdbiorcy, BigDecimal kwota)` nadal istnieje i szuka pierwszego konta po `idKlienta`, ale endpoint `POST /przelew` używa wariantu z wybranymi kontami.
 
 ---
 
@@ -350,6 +424,12 @@ curl -X POST http://localhost:8080/dodajKonto \
 
 # 5) Lista kont
 curl -X GET http://localhost:8080/moje-konta -b cookies.txt
+
+# 6) Przelew z wybranego konta (numer z listy z kroku 5)
+curl -X POST http://localhost:8080/przelew \
+  -H "Content-Type: application/json" \
+  -b cookies.txt \
+  -d '{"numerKontaNadawcy":"<TWÓJ_NUMER_KONTA>","numerKontaOdbiorcy":"<NUMER_KONTA_ODBIORCY>","kwota":100.00}'
 ```
 
 ## 10. Różnice / uwagi do stanu aktualnego kodu

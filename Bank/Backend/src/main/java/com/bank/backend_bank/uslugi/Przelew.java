@@ -21,34 +21,66 @@ public class Przelew {
         this.bazaDanych = bazaDanych;
     }
 
-    // to jest taki jak w sql na Rozanie START TRANSACTION
-    // Rollback to teraz jest jak rzucimy wyjatkiem czyli throw byle co tak naprawde
-    // a commit to jak nie rzucimy i fukcja sie skonczy
-
+    // START TRANSACTION / rollback / commit - wyjątek powoduje rollback,
+    // brak wyjątku kończy się commitem.
 
     @Transactional
     public boolean wykonajPrzelew(Long idNadawcy, Long idOdbiorcy, BigDecimal kwota) {
         if (Objects.equals(idNadawcy, idOdbiorcy)) {
             throw new IllegalArgumentException("ID nie moga byc takie same");
         }
-        Konto nadawca = this.bazaDanych.findFirstByKlient_IdKlienta(idNadawcy) // musimy uzyc naszej nowej funkcji
+
+        Konto nadawca = this.bazaDanych.findFirstByKlient_IdKlienta(idNadawcy)
                 .orElseThrow(() -> new IllegalArgumentException("Nieznaleziono nadawcy"));
 
         Konto odbiorca = this.bazaDanych.findFirstByKlient_IdKlienta(idOdbiorcy)
                 .orElseThrow(() -> new IllegalArgumentException("Nieznaleziono odbiorca"));
-        // (() -> new ... to jest lambda )
 
-        //https://docs.spring.io/spring-data/commons/docs/current/api/org/springframework/data/repository/CrudRepository.html#findById(ID)
-        //https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Optional.html#orElseThrow(java.util.function.Supplier)
+        return wykonajPrzelewNaKontach(nadawca, odbiorca, kwota);
+    }
 
+    @Transactional
+    public boolean wykonajPrzelewNaKontach(Long idKontaNadawcy, Long idKontaOdbiorcy, BigDecimal kwota) {
+        if (idKontaNadawcy == null || idKontaOdbiorcy == null) {
+            throw new IllegalArgumentException("ID kont nie moga byc puste");
+        }
 
-        //https://www.baeldung.com/java-jpa-transaction-locks
-        // ciekawe zaraz na to zobacze zastanawiam sie nad
-        // zablokowaniem konta w trakcie tranzakcji dla bezpieczenstwa
-        // aby nie mogl robic paru tranzakcji na raz przy tym mozliwe ze powodujac
-        // minusowe saldo
+        if (Objects.equals(idKontaNadawcy, idKontaOdbiorcy)) {
+            throw new IllegalArgumentException("Konta nie moga byc takie same");
+        }
 
-        if (nadawca.getSaldo().compareTo(kwota) < 0) { // compareto daje -1 jak lewo jest wieksze niz prawo
+        Konto nadawca;
+        Konto odbiorca;
+
+        // Locki zawsze w tej samej kolejności (od mniejszego ID), żeby uniknąć deadlocka
+        // przy przelewach w przeciwnych kierunkach.
+        if (idKontaNadawcy < idKontaOdbiorcy) {
+            nadawca = findKonto(idKontaNadawcy, "Nie znaleziono konta nadawcy");
+            odbiorca = findKonto(idKontaOdbiorcy, "Nie znaleziono konta odbiorcy");
+        } else {
+            odbiorca = findKonto(idKontaOdbiorcy, "Nie znaleziono konta odbiorcy");
+            nadawca = findKonto(idKontaNadawcy, "Nie znaleziono konta nadawcy");
+        }
+
+        return wykonajPrzelewNaKontach(nadawca, odbiorca, kwota);
+    }
+
+    private Konto findKonto(Long idKonta, String komunikat) {
+        return this.bazaDanych.findByIdLock(idKonta)
+                .orElseThrow(() -> new IllegalArgumentException(komunikat));
+    }
+
+    private boolean wykonajPrzelewNaKontach(Konto nadawca, Konto odbiorca, BigDecimal kwota) {
+        if (kwota == null) {
+            throw new IllegalArgumentException("Kwota nie moze byc pusta");
+        }
+
+        if (nadawca.getTypKonta() == null || odbiorca.getTypKonta() == null
+                || nadawca.getTypKonta() != odbiorca.getTypKonta()) {
+            throw new IllegalArgumentException("Nie mozna wykonac przelewu miedzy roznymi typami kont");
+        }
+
+        if (nadawca.getSaldo().compareTo(kwota) < 0) {
             throw new IllegalArgumentException("Retard");
         }
 
@@ -60,11 +92,10 @@ public class Przelew {
             throw new IllegalArgumentException("blad po stronie fukcji dodaj srodki (odbiorca)");
         }
 
-        Tranzakcja historia = new Tranzakcja(nadawca,odbiorca,kwota);
+        Tranzakcja historia = new Tranzakcja(nadawca, odbiorca, kwota);
 
         nadawca.dodajWychodzacaTranzakcje(historia);
         odbiorca.dodajPrzychodzacaTranzakcje(historia);
-
 
         return true;
     }
