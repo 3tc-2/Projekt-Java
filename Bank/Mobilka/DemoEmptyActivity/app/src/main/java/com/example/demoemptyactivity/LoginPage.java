@@ -14,7 +14,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.android.volley.Request;
 import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.StringRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.Volley;
 
 import org.json.JSONException;
@@ -33,9 +33,8 @@ public class LoginPage extends AppCompatActivity {
             return insets;
         });
     }
+
     public void login(View view) {
-
-
         TextView etResponse = findViewById(R.id.message);
         EditText etClientNumOrPesel = findViewById(R.id.numerKlientaLubPesel);
         EditText etPassword = findViewById(R.id.password);
@@ -43,32 +42,33 @@ public class LoginPage extends AppCompatActivity {
         String clientNum = etClientNumOrPesel.getText().toString();
         String password = etPassword.getText().toString();
 
-
-        String url = "http://192.168.0.195:8080/login?login=" + clientNum + "&password=" + password;
+        String url = "http://192.168.0.195:8080/login";
         RequestQueue queue = Volley.newRequestQueue(this);
 
-        StringRequest request = new StringRequest(Request.Method.POST, url,
+        JSONObject requestBody = new JSONObject();
+        try {
+            requestBody.put("login", clientNum);
+            requestBody.put("password", password);
+        } catch (JSONException e) {
+            e.printStackTrace();
+        }
+
+        JsonObjectRequest request = new JsonObjectRequest(Request.Method.POST, url, requestBody,
                 response -> {
                     try {
-                        JSONObject jsonObject = new JSONObject(response);
-                        String resp = jsonObject.getString("message").trim();
+                        String resp = response.getString("message").trim();
                         etResponse.setText(resp);
-
-
                     } catch (JSONException e) {
                         e.printStackTrace();
                         etResponse.setText(e.toString().trim());
-
                     }
                 },
                 error -> {
                     if (error.networkResponse != null && error.networkResponse.data != null) {
                         try {
                             String errorResponse = new String(error.networkResponse.data, java.nio.charset.StandardCharsets.UTF_8);
-
                             JSONObject jsonObject = new JSONObject(errorResponse);
                             String errorMsg = jsonObject.getString("error").trim();
-
                             etResponse.setText(errorMsg);
                         } catch (Exception e) {
                             etResponse.setText("Błąd serwera: " + error.networkResponse.statusCode);
@@ -80,12 +80,9 @@ public class LoginPage extends AppCompatActivity {
         );
 
         queue.add(request);
-
     }
 
     public void goToMyProfile(View view) {
         LoginPage.this.startActivity(new Intent(this, MyProfilePage.class));
     }
-
-
 }

@@ -1,5 +1,6 @@
 package com.example.demoemptyactivity;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -15,9 +16,14 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.android.volley.AuthFailureError;
+import com.android.volley.NetworkError;
+import com.android.volley.NoConnectionError;
 import com.android.volley.Request;
 import com.android.volley.RequestQueue;
 import com.android.volley.Response;
+import com.android.volley.ServerError;
+import com.android.volley.TimeoutError;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
@@ -32,7 +38,6 @@ import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
     TextView answer;
-    TextView getResponse;
 
 
     @Override
@@ -40,8 +45,6 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
-
-        getResponse = findViewById(R.id.etResponse);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -51,28 +54,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
-    public void firstRequest(View view) {
-        RequestQueue queue = Volley.newRequestQueue(this);
-        String url = "http://192.168.0.195:8080/";
-
-        JsonObjectRequest jsObjRequest = new JsonObjectRequest(Request.Method.GET, url, null, new Response.Listener<JSONObject>() {
-
-            @Override
-            public void onResponse(JSONObject response) {
-                answer.setText("Response => "+response.toString());
-            }
-        }, new Response.ErrorListener() {
-
-            @Override
-            public void onErrorResponse(VolleyError error) {
-                answer.setText("Response => "+error.toString());
-            }
-        });
-        queue.add(jsObjRequest);
-    }
-
-
-    public void register(View button) {
+    public void register(View button)   {
         String url = "http://192.168.0.195:8080/register";
 
         JSONObject json = new JSONObject();
@@ -123,11 +105,10 @@ public class MainActivity extends AppCompatActivity {
                 },
 
 
-
                 error -> {
                     String errorMessage = "Wystąpił błąd";
 
-                    if(error.networkResponse != null && error.networkResponse.data != null) {
+                    if (error.networkResponse != null && error.networkResponse.data != null) {
                         String responseBody = new String(error.networkResponse.data, java.nio.charset.StandardCharsets.UTF_8);
                         Log.d("testy", requestBody);
 
@@ -163,4 +144,9 @@ public class MainActivity extends AppCompatActivity {
         queue.add(request);
     }
 
+
+    public void goToLoginPage(View view) {
+        MainActivity.this.startActivity(new Intent(this, LoginPage.class));
     }
+
+}
