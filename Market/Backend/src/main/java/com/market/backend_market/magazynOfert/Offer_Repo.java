@@ -8,6 +8,8 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Repository;
+import org.springframework.web.multipart.MultipartFile;
+
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
@@ -105,6 +107,21 @@ public class Offer_Repo {
                 new Offer_Row_Mapper(),
                 id_uzytkownika
         );
+    }
+
+    public boolean setOfferImage(int offer_id, String adres_zdjecia){
+        String sql = """
+                UPDATE `oglozenia`
+                SET adres_zdjecia = ?
+                WHERE id_ogloszenia = ?;
+                """;
+        int rows = jdbcTemplate.update(connection ->{
+            PreparedStatement ps = connection.prepareStatement(sql);
+            ps.setString(1, adres_zdjecia);
+            ps.setInt(2, offer_id);
+            return ps;});
+        return rows > 0;
+
     }
 
 

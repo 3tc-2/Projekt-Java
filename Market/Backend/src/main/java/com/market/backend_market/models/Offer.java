@@ -8,19 +8,21 @@ public class Offer {
     //private String imageUrl;          chcemy przechowywać zdjęcia ogłoszeń?
     private String kategory;
     private Long user_id;
+    private String adres_zdjecia;
 
 
     public Offer(){
 
     }
 
-    public Offer(Long id, String title, String description, Double price, String kategory, Long user_id) {
+    public Offer(Long id, String title, String description, Double price, String kategory, Long user_id, String adres_zdjecia) {
         this.id = id;
         this.title = title;
         this.description = description;
         this.price = price;
         this.kategory = kategory;
         this.user_id = user_id;
+        this.adres_zdjecia = adres_zdjecia;
     }
 
     public Long getId() {
@@ -70,5 +72,11 @@ public class Offer {
     public void setUser_id(Long user_id) {
         this.user_id = user_id;
     }
+
+    public String getAdres_zdjecia() {return adres_zdjecia;}
+
+    public void setAdres_zdjecia(String adres_zdjecia) {this.adres_zdjecia = adres_zdjecia;}
+
+
 }
 
