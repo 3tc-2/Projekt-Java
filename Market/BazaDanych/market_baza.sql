@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 09, 2026 at 09:33 AM
+-- Generation Time: Dec 15, 2026 at 01:24 PM
 -- Wersja serwera: 10.4.32-MariaDB
 -- Wersja PHP: 8.2.12
 
@@ -35,34 +35,35 @@ CREATE TABLE `ogloszenia` (
   `opis` varchar(300) DEFAULT NULL,
   `kategoria` varchar(30) DEFAULT NULL,
   `cena` decimal(10,2) NOT NULL,
-  `id_uzytkownika` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `id_uzytkownika` int(11) NOT NULL,
+  `adres_zdjecia` varchar(150) DEFAULT NULL
+) ;
 
 --
 -- Dumping data for table `ogloszenia`
 --
 
-INSERT INTO `ogloszenia` (`id_ogloszenia`, `tytul`, `opis`, `kategoria`, `cena`, `id_uzytkownika`) VALUES
-(41, 'Laptop Lenovo', 'Laptop Lenovo IdeaPad, dobry stan, 8GB RAM', 'Elektronika', 1800.00, 1),
-(42, 'Telefon Samsung', 'Samsung Galaxy S21, sprawny, bez uszkodzen', 'Elektronika', 1200.00, 1),
-(43, 'Rower MTB', 'Rower gorski, aluminiowa rama, rozmiar L', 'Sport', 1500.00, 1),
-(44, 'Biurko drewniane', 'Solidne biurko do pracy, kolor dab', 'Dom', 450.00, 1),
-(45, 'Konsola PS5', 'PlayStation 5, pad i komplet kabli', 'Elektronika', 2200.00, 1),
-(46, 'Kurtka zimowa', 'Kurtka meska, rozmiar XL, stan bardzo dobry', 'Odziez', 250.00, 1),
-(47, 'Sluchawki Sony', 'Bezprzewodowe sluchawki Sony z redukcja szumow', 'Elektronika', 600.00, 1),
-(48, 'Buty sportowe', 'Buty Nike, rozmiar 43, malo uzywane', 'Odziez', 300.00, 1),
-(49, 'Monitor LG', 'Monitor LG 27 cali, rozdzielczosc Full HD', 'Elektronika', 700.00, 1),
-(50, 'Ekspres do kawy', 'Automatyczny ekspres do kawy, sprawny', 'Dom', 900.00, 1),
-(51, 'Plecak turystyczny', 'Plecak o pojemnosci 40 litrow', 'Sport', 180.00, 1),
-(52, 'Smartwatch', 'Zegarek inteligentny Xiaomi, stan dobry', 'Elektronika', 350.00, 1),
-(53, 'Stol ogrodowy', 'Stol ogrodowy z drewna, dla 6 osob', 'Dom', 800.00, 1),
-(54, 'Spodnie jeansowe', 'Spodnie meskie, rozmiar 32, kolor niebieski', 'Odziez', 100.00, 1),
-(55, 'Klawiatura mechaniczna', 'Klawiatura gamingowa RGB, sprawna', 'Elektronika', 250.00, 1),
-(56, 'Hulajnoga', 'Hulajnoga miejska, skladana', 'Sport', 400.00, 1),
-(57, 'Lampa biurkowa', 'Lampa LED z regulacja jasnosci', 'Dom', 90.00, 1),
-(58, 'Aparat Canon', 'Aparat cyfrowy Canon z obiektywem', 'Elektronika', 1400.00, 1),
-(59, 'Walizka podrozna', 'Duza walizka na kolkach', 'Inne', 220.00, 1),
-(60, 'Glosnik JBL', 'Glosnik Bluetooth JBL, bardzo dobry stan', 'Elektronika', 300.00, 1);
+INSERT INTO `ogloszenia` (`id_ogloszenia`, `tytul`, `opis`, `kategoria`, `cena`, `id_uzytkownika`, `adres_zdjecia`) VALUES
+(41, 'Laptop Lenovo', 'Laptop Lenovo IdeaPad, dobry stan, 8GB RAM', 'Elektronika', 1800.00, 1, NULL),
+(42, 'Telefon Samsung', 'Samsung Galaxy S21, sprawny, bez uszkodzen', 'Elektronika', 1200.00, 1, NULL),
+(43, 'Rower MTB', 'Rower gorski, aluminiowa rama, rozmiar L', 'Sport', 1500.00, 1, NULL),
+(44, 'Biurko drewniane', 'Solidne biurko do pracy, kolor dab', 'Dom', 450.00, 1, NULL),
+(45, 'Konsola PS5', 'PlayStation 5, pad i komplet kabli', 'Elektronika', 2200.00, 1, NULL),
+(46, 'Kurtka zimowa', 'Kurtka meska, rozmiar XL, stan bardzo dobry', 'Odziez', 250.00, 1, NULL),
+(47, 'Sluchawki Sony', 'Bezprzewodowe sluchawki Sony z redukcja szumow', 'Elektronika', 600.00, 1, NULL),
+(48, 'Buty sportowe', 'Buty Nike, rozmiar 43, malo uzywane', 'Odziez', 300.00, 1, NULL),
+(49, 'Monitor LG', 'Monitor LG 27 cali, rozdzielczosc Full HD', 'Elektronika', 700.00, 1, NULL),
+(50, 'Ekspres do kawy', 'Automatyczny ekspres do kawy, sprawny', 'Dom', 900.00, 1, NULL),
+(51, 'Plecak turystyczny', 'Plecak o pojemnosci 40 litrow', 'Sport', 180.00, 1, NULL),
+(52, 'Smartwatch', 'Zegarek inteligentny Xiaomi, stan dobry', 'Elektronika', 350.00, 1, NULL),
+(53, 'Stol ogrodowy', 'Stol ogrodowy z drewna, dla 6 osob', 'Dom', 800.00, 1, NULL),
+(54, 'Spodnie jeansowe', 'Spodnie meskie, rozmiar 32, kolor niebieski', 'Odziez', 100.00, 1, NULL),
+(55, 'Klawiatura mechaniczna', 'Klawiatura gamingowa RGB, sprawna', 'Elektronika', 250.00, 1, NULL),
+(56, 'Hulajnoga', 'Hulajnoga miejska, skladana', 'Sport', 400.00, 1, NULL),
+(57, 'Lampa biurkowa', 'Lampa LED z regulacja jasnosci', 'Dom', 90.00, 1, NULL),
+(58, 'Aparat Canon', 'Aparat cyfrowy Canon z obiektywem', 'Elektronika', 1400.00, 1, NULL),
+(59, 'Walizka podrozna', 'Duza walizka na kolkach', 'Inne', 220.00, 1, NULL),
+(60, 'Glosnik JBL', 'Glosnik Bluetooth JBL, bardzo dobry stan', 'Elektronika', 300.00, 1, NULL);
 
 -- --------------------------------------------------------
 
@@ -74,7 +75,15 @@ CREATE TABLE `portfele` (
   `id_portfela` int(11) NOT NULL,
   `saldo` decimal(10,2) NOT NULL DEFAULT 0.00,
   `id_uzytkownika` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ;
+
+--
+-- Dumping data for table `portfele`
+--
+
+INSERT INTO `portfele` (`id_portfela`, `saldo`, `id_uzytkownika`) VALUES
+(1, 0.00, 1),
+(2, 0.00, 2);
 
 -- --------------------------------------------------------
 
@@ -90,7 +99,7 @@ CREATE TABLE `transakcje_bankowe` (
   `kwota` decimal(10,2) NOT NULL,
   `status` varchar(30) NOT NULL,
   `data` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ;
 
 -- --------------------------------------------------------
 
@@ -105,7 +114,7 @@ CREATE TABLE `transakcje_portfelowe` (
   `kwota` decimal(10,2) NOT NULL,
   `status` varchar(30) NOT NULL,
   `data` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ;
 
 -- --------------------------------------------------------
 
@@ -191,6 +200,7 @@ ALTER TABLE `uzytkownicy`
 ALTER TABLE `zamowienia`
   ADD PRIMARY KEY (`id_zamowienia`),
   ADD UNIQUE KEY `id_transakcji` (`id_transakcji`),
+  ADD UNIQUE KEY `uq_zamowienia_ogloszenie` (`id_ogloszenia`),
   ADD KEY `fk_zamowienia_ogloszenia` (`id_ogloszenia`);
 
 --
@@ -201,7 +211,7 @@ ALTER TABLE `zamowienia`
 -- AUTO_INCREMENT for table `ogloszenia`
 --
 ALTER TABLE `ogloszenia`
-  MODIFY `id_ogloszenia` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=61;
+  MODIFY `id_ogloszenia` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `portfele`
