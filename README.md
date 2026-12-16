@@ -32,6 +32,9 @@ https://smieszek-1674-s-team.postman.co/workspace/My-Workspace~f607de6d-c7a0-4da
 
 ### dane do konfiguracji w idle
 
+
+market.bank.account-number=${MARKET_BANK_ACCOUNT}
+market.bank.shared-secret=${MARKET_BANK_WEBHOOK_SECRET}
 MARKET_MAIL_USERNAME=wisnet3tc@gmail.com;MARKET_MAIL_PASSWORD=estq anjf ldxr sloy
 
 ## Market — Dokumentacja API dla WWW i aplikacji mobilnej
