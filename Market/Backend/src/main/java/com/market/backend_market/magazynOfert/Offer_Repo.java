@@ -72,7 +72,7 @@ public class Offer_Repo {
     public List<Offer> findByTitle(String tytul) {
         String sql = """
                SELECT *
-               FROM `ogloszenia`
+               FROM `Ogloszenia`
                WHERE tytul LIKE ?
                """;
         return jdbcTemplate.query(
@@ -85,7 +85,7 @@ public class Offer_Repo {
     public List<Offer> findByCategory(String kategoria) {
         String sql = """
                SELECT *
-               FROM `ogloszenia`
+               FROM `Ogloszenia`
                WHERE kategoria = ?
                """;
         return jdbcTemplate.query(
@@ -99,7 +99,7 @@ public class Offer_Repo {
     public List<Offer> findByUserId(int id_uzytkownika) {
         String sql = """
                SELECT *
-               FROM `ogloszenia`
+               FROM `Ogloszenia`
                WHERE id_uzytkownika = ?
                """;
         return jdbcTemplate.query(
@@ -111,7 +111,7 @@ public class Offer_Repo {
 
     public boolean setOfferImage(int offer_id, String adres_zdjecia){
         String sql = """
-                UPDATE `oglozenia`
+                UPDATE `Ogloszenia`
                 SET adres_zdjecia = ?
                 WHERE id_ogloszenia = ?;
                 """;
@@ -131,7 +131,7 @@ public class Offer_Repo {
         long currentUserId = getCurrentUserId(authentication);
 
         String sql = """
-               INSERT INTO `ogloszenia`
+               INSERT INTO `Ogloszenia`
                (tytul, opis, kategoria, cena, id_uzytkownika)
                VALUES (?, ?, ?, ?, ?)
                """;
@@ -156,7 +156,7 @@ public class Offer_Repo {
         Long currentUserId = getCurrentUserId(authentication);
 
         String sql = """
-           UPDATE `ogloszenia`
+           UPDATE `Ogloszenia`
            SET tytul = ?, opis = ?, kategoria = ?, cena = ?
            WHERE id_ogloszenia = ? AND id_uzytkownika = ?;
            """;
@@ -178,7 +178,7 @@ public class Offer_Repo {
         Long curretUserId = getCurrentUserId(authentication);
 
         String sql = """
-            DELETE FROM `ogloszenia`
+            DELETE FROM `Ogloszenia`
             WHERE id_ogloszenia = ? AND id_uzytkownika = ?
             """;
         int parse = jdbcTemplate.update(connection -> {

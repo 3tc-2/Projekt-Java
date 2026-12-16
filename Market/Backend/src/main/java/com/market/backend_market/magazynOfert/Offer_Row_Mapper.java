@@ -23,6 +23,11 @@ public class Offer_Row_Mapper implements RowMapper<Offer> {
         offer.setUser_id(rs.getLong("id_uzytkownika"));
 
 
+        try {
+            offer.setAdres_zdjecia(rs.getString("adres_zdjecia"));
+        } catch (SQLException ignored) {
+            // Legacy installations may not yet have the image column.
+        }
         return offer;
     }
 }

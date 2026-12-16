@@ -21,21 +21,23 @@ public class Image_Controller {
 
     private final Image_Service imageService;
 
-    public Image_Controller(Image_Service imageService) {
+    public Image_Controller(Image_Service imageService,
+            @org.springframework.beans.factory.annotation.Value("${app.upload.dir:./Images}") String uploadPath) {
         this.imageService = imageService;
+        this.uploadDir = Paths.get(uploadPath).toAbsolutePath().normalize();
     }
 
-    private final Path uploadDir =
-            Paths.get("../../Backend/Images")
-                    .toAbsolutePath()
-                    .normalize();
+    private final Path uploadDir;
 
     @GetMapping("/{adres_zdjecia}")
     public ResponseEntity<Resource> getImage(
             @PathVariable String adres_zdjecia) throws IOException {
 
 
-        Path image = uploadDir.resolve(adres_zdjecia + ".jpg").normalize();
+        if (!adres_zdjecia.matches("[0-9]+(\\.jpg)?")) {
+            return ResponseEntity.badRequest().build();
+        }
+        Path image = uploadDir.resolve(adres_zdjecia.endsWith(".jpg") ? adres_zdjecia : adres_zdjecia + ".jpg").normalize();
 
         if (!image.startsWith(uploadDir)) {
             return ResponseEntity.badRequest().build();

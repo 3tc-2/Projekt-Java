@@ -5,6 +5,8 @@ import com.market.backend_market.magazynKlientow.User_Repo;
 import com.market.backend_market.models.User;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -24,15 +26,19 @@ public class UserService {
 
     private final User_Repo userRepo;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     public UserService(
             User_Repo userRepo,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            JdbcTemplate jdbcTemplate
     ) {
         this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Transactional
     public Long register(
             String imie,
             String nazwisko,
@@ -134,9 +140,21 @@ public class UserService {
         user.setHaslo(passwordEncoder.encode(haslo));
 
         // 10. Zapis do bazy danych
-        return userRepo.save(user);
+        Long userId = userRepo.save(user);
+        if (userId == null || userId <= 0) {
+            throw new IllegalStateException("Nie udało się utworzyć użytkownika");
+        }
+        int created = jdbcTemplate.update("""
+                INSERT INTO Portfele (id_uzytkownika, saldo)
+                VALUES (?, 0.00)
+                """, userId);
+        if (created != 1) {
+            throw new IllegalStateException("Nie udało się utworzyć portfela");
+        }
+        return userId;
     }
 
+    @Transactional
     public void changePassword(
             String login,
             String oldPassword,
@@ -197,12 +215,13 @@ public class UserService {
                 passwordEncoder.encode(newPassword);
 
         // 7. Aktualizacja hasła w MySQL
-        boolean updated = userRepo.updatePassword(
-                user.getId(),
-                newPasswordHash
-        );
+        int updated = jdbcTemplate.update("""
+                UPDATE Uzytkownicy
+                SET haslo = ?, session_version = session_version + 1
+                WHERE id_uzytkownika = ? AND haslo = ?
+                """, newPasswordHash, user.getId(), user.getHaslo());
 
-        if (!updated) {
+        if (updated != 1) {
             throw new IllegalStateException(
                     "Nie udało się zmienić hasła"
             );
