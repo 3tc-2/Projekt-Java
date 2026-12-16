@@ -2,6 +2,7 @@
 package com.market.backend_market.zabezpieczenia;
 
 import com.market.backend_market.magazynKlientow.User_Repo;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -70,12 +71,17 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            SecurityContextRepository contextRepository
+            SecurityContextRepository contextRepository,
+            User_Repo userRepo
     ) throws Exception {
 
         http
-                .cors(cors -> {})
+                .addFilterBefore(
+                        new SessionVersionFilter(userRepo),
+                        AuthorizationFilter.class
+                )
 
+                .cors(cors -> {})
                 .csrf(csrf -> {})
 
                 .securityContext(context ->

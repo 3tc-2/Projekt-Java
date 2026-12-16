@@ -95,6 +95,7 @@ public class AuthController {
 
     // Logowanie
 
+
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @RequestBody LoginRequest request,
@@ -165,9 +166,18 @@ public class AuthController {
                     .findByLogin(authentication.getName())
                     .orElseThrow();
 
-            // 7. Wyzerowanie licznika błędów
+            // 7. Zapis aktualnej wersji konta w sesji
+            httpRequest.getSession(true).setAttribute(
+                    "SESSION_VERSION",
+                    userRepo.sessionVersionByLogin(
+                            authentication.getName()
+                    )
+            );
+
+            // 8. Wyzerowanie licznika błędów logowania
             loginAttemptLimiter.loginSucceeded(ip);
 
+            // 9. Odpowiedź po udanym logowaniu
             return ResponseEntity.ok(Map.of(
                     "message", "Zalogowano pomyślnie",
                     "userId", user.getId(),
@@ -176,7 +186,7 @@ public class AuthController {
 
         } catch (AuthenticationException e) {
 
-            // 8. Zapisanie nieudanej próby
+            // 10. Zapis nieudanej próby logowania
             loginAttemptLimiter.loginFailed(ip);
 
             return ResponseEntity

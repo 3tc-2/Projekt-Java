@@ -155,6 +155,27 @@ public class User_Repo {
         return jdbcTemplate.update(sql, userId) == 1;
     }
 
+    public long sessionVersionByLogin(String login) {
+
+        Long result = jdbcTemplate.queryForObject(
+                """
+                SELECT session_version
+                FROM uzytkownicy
+                WHERE login = ?
+                """,
+                Long.class,
+                login
+        );
+
+        if (result == null) {
+            throw new IllegalStateException(
+                    "Nie znaleziono wersji sesji"
+            );
+        }
+
+        return result;
+    }
+
 
 
 }
